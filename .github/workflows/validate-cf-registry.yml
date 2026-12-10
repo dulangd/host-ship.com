@@ -7,6 +7,7 @@ on:
       - "hostship-bootstrap.js"
       - "hostship-backend.js"
       - "hostship-cloudflare.js"
+      - "hostship-selftest.js"
       - ".github/workflows/validate-cf-registry.yml"
   pull_request:
     branches: [main]
@@ -68,9 +69,17 @@ jobs:
             "if (registryForcePublicProof)"
           ]) if(!back.includes(s)) throw new Error('backend missing '+s);
           const cf=require('./hostship-cloudflare.js');
-          for (const name of ['startCloudflareTunnel','waitForEdgeHealth','stopCloudflareTunnel','cfWsUri','normalizeHostname']) {
+          for (const name of ['startCloudflareTunnel','waitForEdgeHealth','stopCloudflareTunnel','cfWsUri','normalizeHostname','parseReleaseMetadata','normalizeTunnelProtocol']) {
             if (typeof cf[name] !== 'function') throw new Error('Cloudflare module export missing '+name);
           }
+          if (cf.normalizeTunnelProtocol('') !== 'http2') throw new Error('Cloudflare Tunnel default must be HTTP2');
+          const cfSource=fs.readFileSync('hostship-cloudflare.js','utf8');
+          for (const marker of [
+            'https://api.github.com/repos/cloudflare/cloudflared/releases/latest',
+            'update_policy=latest-stable-on-start',
+            "'--protocol', tunnelProtocol",
+            "'--no-autoupdate'"
+          ]) if (!cfSource.includes(marker)) throw new Error('Cloudflare updater missing '+marker);
           const uri=cf.cfWsUri({
             uuid:'1f7672c8-d15a-4174-a244-3a3e42b6e35b',
             wsPath:'/ws-test',
