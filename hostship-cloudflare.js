@@ -104,18 +104,18 @@ async function ensureReleaseBinary(release) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), BINARY_DOWNLOAD_TIMEOUT_MS);
   let response;
+  let data;
   try {
     response = await fetch(release.url, {
       redirect: 'follow',
       headers: { 'user-agent': 'hostship-cloudflared-updater/1' },
       signal: controller.signal
     });
+    if (!response.ok) throw new Error('cloudflared download HTTP ' + response.status);
+    data = Buffer.from(new Uint8Array(await response.arrayBuffer()));
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) throw new Error('cloudflared download HTTP ' + response.status);
-
-  const data = Buffer.from(new Uint8Array(await response.arrayBuffer()));
   const hash = crypto.createHash('sha256').update(data).digest('hex');
   if (hash !== release.sha256) throw new Error('cloudflared SHA256 mismatch');
 
@@ -289,6 +289,7 @@ async function startCloudflareTunnel({ token, hostname, timeoutMs = 120000 }) {
   try {
     const binaryInfo = await downloadBinary();
     const tunnelProtocol = normalizeTunnelProtocol(process.env.CF_TUNNEL_PROTOCOL || 'http2');
+    console.log('CF_TUNNEL_TRANSPORT_SELECTED protocol=' + tunnelProtocol);
 
     let spawnError = null;
     child = spawn(
