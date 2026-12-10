@@ -317,7 +317,15 @@ async function startCloudflareTunnel({ token, hostname, timeoutMs = 120000 }) {
     }
 
     console.log('CF_TUNNEL_EDGE_READY hostname=' + host + ' origin_health=yes protocol=' + tunnelProtocol + ' cloudflared=' + binaryInfo.version);
-    return { configured: true, ready: true, child, hostname: host, health: edge.health };
+    return {
+      configured: true,
+      ready: true,
+      child,
+      hostname: host,
+      health: edge.health,
+      version: binaryInfo.version,
+      protocol: tunnelProtocol
+    };
   } catch (error) {
     if (child) await stopCloudflareTunnel(child);
     const reason = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 180);
