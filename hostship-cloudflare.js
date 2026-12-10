@@ -31,7 +31,7 @@ function parseReleaseMetadata(release) {
   }
 
   const version = String(release.tag_name || '').replace(/^v/, '');
-  if (!/^\\d{4}\\.\\d+\\.\\d+$/.test(version)) {
+  if (!/^\d{4}\.\d+\.\d+$/.test(version)) {
     throw new Error('latest release tag is invalid');
   }
 
@@ -48,7 +48,7 @@ function parseReleaseMetadata(release) {
 
   let sha256 = String(asset.digest || '').match(/^sha256:([a-f0-9]{64})$/i)?.[1] || '';
   if (!sha256) {
-    sha256 = String(release.body || '').match(/cloudflared-linux-amd64:\\s*([a-f0-9]{64})/i)?.[1] || '';
+    sha256 = String(release.body || '').match(/cloudflared-linux-amd64:\s*([a-f0-9]{64})/i)?.[1] || '';
   }
   if (!/^[a-f0-9]{64}$/i.test(sha256)) {
     throw new Error('latest release SHA-256 is missing');
@@ -136,7 +136,7 @@ async function downloadBinary() {
   try {
     latest = await fetchLatestRelease();
   } catch (error) {
-    const reason = String(error?.message || error).replace(/\\s+/g, ' ').slice(0, 160);
+    const reason = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 160);
     console.log('CF_RELEASE_CHECK_FAILED fallback_version=' + FALLBACK_RELEASE.version + ' reason=' + reason);
   }
 
@@ -162,7 +162,7 @@ async function downloadBinary() {
       return result;
     } catch (error) {
       lastError = error;
-      const reason = String(error?.message || error).replace(/\\s+/g, ' ').slice(0, 160);
+      const reason = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 160);
       console.log('CF_BINARY_CANDIDATE_FAILED version=' + release.version + ' reason=' + reason);
     }
   }
@@ -177,46 +177,6 @@ function normalizeHostname(value) {
     throw new Error('CF_TUNNEL_HOSTNAME invalid');
   }
   return host;
-}
-
-async function downloadBinary() {
-  await fsp.mkdir(STATE_DIR, { recursive: true, mode: 0o700 });
-
-  if (fs.existsSync(BINARY)) {
-    try {
-      const data = await fsp.readFile(BINARY);
-      const hash = crypto.createHash('sha256').update(data).digest('hex');
-      if (hash === SHA256) {
-        await fsp.chmod(BINARY, 0o755);
-        console.log('CF_BINARY_READY version=' + VERSION + ' source=cache');
-        return;
-      }
-    } catch {}
-  }
-
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 45000);
-  let response;
-  try {
-    response = await fetch(DOWNLOAD_URL, {
-      redirect: 'follow',
-      headers: { 'user-agent': 'hostship-cloudflared-bootstrap/1' },
-      signal: ctl.signal
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-  if (!response.ok) throw new Error('cloudflared download HTTP ' + response.status);
-
-  const data = Buffer.from(new Uint8Array(await response.arrayBuffer()));
-  const hash = crypto.createHash('sha256').update(data).digest('hex');
-  if (hash !== SHA256) throw new Error('cloudflared SHA256 mismatch');
-
-  const tmp = BINARY + '.' + process.pid + '.tmp';
-  await fsp.writeFile(tmp, data, { mode: 0o755 });
-  await fsp.rename(tmp, BINARY);
-  await fsp.chmod(BINARY, 0o755);
-  console.log('CF_BINARY_READY version=' + VERSION + ' source=download');
 }
 
 function cfWsUri({ uuid, wsPath, hostname, label }) {
@@ -278,7 +238,7 @@ async function waitForEdgeHealth(hostname, {
         lastReason = 'unexpected_origin_health';
       }
     } catch (error) {
-      lastReason = String(error?.name === 'AbortError' ? 'edge_request_timeout' : (error?.code || error?.message || 'edge_request_failed')).replace(/\\s+/g, '_').slice(0, 120);
+      lastReason = String(error?.name === 'AbortError' ? 'edge_request_timeout' : (error?.code || error?.message || 'edge_request_failed')).replace(/\s+/g, '_').slice(0, 120);
     } finally {
       clearTimeout(timer);
     }
@@ -360,7 +320,7 @@ async function startCloudflareTunnel({ token, hostname, timeoutMs = 120000 }) {
     return { configured: true, ready: true, child, hostname: host, health: edge.health };
   } catch (error) {
     if (child) await stopCloudflareTunnel(child);
-    const reason = String(error?.message || error).replace(/\\s+/g, ' ').slice(0, 180);
+    const reason = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 180);
     console.log('CF_TUNNEL_START_FAILED reason=' + reason);
     return { configured: true, ready: false, child: null, hostname: host, reason };
   }
