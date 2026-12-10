@@ -55,7 +55,9 @@ jobs:
             "PUBLIC_TLS: '1'",
             "PUBLIC_WS_HOST: CF_TUNNEL_HOSTNAME",
             "CF_TUNNEL_NODE_ACTIVE",
-            "waitForEdgeHealth(CF_TUNNEL_HOSTNAME"
+            "waitForEdgeHealth(CF_TUNNEL_HOSTNAME",
+            "CLOUDFLARED_VERSION = String(cloudflare.version || '')",
+            "CLOUDFLARED_PROTOCOL = String(cloudflare.protocol || '')"
           ]) if(!boot.includes(s)) throw new Error('bootstrap missing '+s);
           for(const s of [
             "registryNodeUri = String(process.env.REGISTRY_NODE_URI || '').trim()",
@@ -66,6 +68,8 @@ jobs:
             "registryAdditionalRegistered",
             "registerAdditionalNodes({ quiet: true })",
             "route=reality",
+            "cloudflared_version: process.env.CLOUDFLARED_VERSION || null",
+            "cloudflared_protocol: process.env.CLOUDFLARED_PROTOCOL || null",
             "if (registryForcePublicProof)"
           ]) if(!back.includes(s)) throw new Error('backend missing '+s);
           const cf=require('./hostship-cloudflare.js');
