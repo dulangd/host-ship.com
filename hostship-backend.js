@@ -921,6 +921,8 @@ function requestHandler(req, res) {
       service: 'hostship-native-node',
       provider: 'host-ship',
       runtime: process.version,
+      cloudflared_version: process.env.CLOUDFLARED_VERSION || null,
+      cloudflared_protocol: process.env.CLOUDFLARED_PROTOCOL || null,
       listen_port: listenPort,
       public_host: publicHost,
       public_port: publicPort,
