@@ -334,6 +334,8 @@ async function main() {
     });
 
     if (cloudflare?.ready && cloudflare.child) {
+      cfBackendEnv.CLOUDFLARED_VERSION = String(cloudflare.version || '');
+      cfBackendEnv.CLOUDFLARED_PROTOCOL = String(cloudflare.protocol || '');
       await stopProcess(backend);
       backend = spawnBackend(cfBackendEnv);
       watchBackend(backend);
